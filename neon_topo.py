@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter, ImageOps
 from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.signal import fftconvolve
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,11 @@ class Settings:
     haze: float = 0.0       # dreamy bloom in your image's colors (0-1)
     drift: float = 0.0      # light rising and swaying like smoke (0-1)
     apply_to: str = "everywhere"    # one of APPLY_TO
+    texture: str = ""       # path to your own texture ("" = none)
+    texture_mode: str = "glow through"      # one of TEXTURE_MODES
+    texture_strength: float = 0.6           # how much the texture shows (0-1)
+    texture_size: float = 0.35              # size compared to the picture
+    texture_invert: int = 0                 # 1 for dark marks on light paper
 
 
 def load_image(source, max_side):
@@ -39,6 +45,59 @@ def load_image(source, max_side):
     black = Image.new("RGBA", img.size, "black")    # transparency -> black
     black.alpha_composite(img)
     return np.asarray(black.convert("RGB"), dtype=float) / 255
+
+
+def load_texture(path, long_side, invert):
+    """A texture as a 0-1 map: bright marks show, black does nothing."""
+    img = Image.open(path)
+    img = ImageOps.exif_transpose(img)
+    if img.mode.startswith("I"):
+        img = Image.fromarray((np.asarray(img) / 257).astype(np.uint8))
+    img = img.convert("RGBA")
+    scale = long_side / max(img.size)
+    img = img.resize((max(1, round(img.width * scale)),
+                      max(1, round(img.height * scale))), Image.LANCZOS)
+    paper = Image.new("RGBA", img.size, "white" if invert else "black")
+    paper.alpha_composite(img)
+    gray = np.asarray(paper.convert("L"), dtype=float) / 255
+    return 1 - gray if invert else gray
+
+
+def tile(texture, h, w):
+    """Repeat a texture to fill (h, w), mirrored so the seams do not show."""
+    block = np.block([[texture, texture[:, ::-1]],
+                      [texture[::-1], texture[::-1, ::-1]]])
+    reps = (h // block.shape[0] + 1, w // block.shape[1] + 1)
+    return np.tile(block, reps)[:h, :w]
+
+
+def apply_texture(light, height, neon, s):
+    """Use your own texture to shape the effect."""
+    h, w = height.shape
+    amount = s.texture_strength
+    if s.texture_mode == "motes":           # scatter it like stardust
+        stamp = load_texture(s.texture, max(4, round(s.texture_size * w * 0.25)),
+                             s.texture_invert)
+        rng = np.random.default_rng(s.seed)
+        chance = (height ** 2 + 0.03).ravel()
+        y, x = np.divmod(rng.choice(h * w, s.levels * 12, p=chance / chance.sum()), w)
+        points = np.zeros_like(neon)
+        points[y, x] = neon[y, x] * rng.uniform(0.3, 1, len(x))[:, None]
+        stamped = np.stack([fftconvolve(points[..., c], stamp, mode="same")
+                            for c in range(3)], axis=2)
+        return screen(light, amount * stamped)
+
+    pattern = tile(load_texture(s.texture, max(8, round(s.texture_size * w)),
+                                s.texture_invert), h, w)
+    if s.texture_mode == "overlay":         # lay it on top, in your colors
+        return screen(light, amount * pattern[..., None] * neon)
+    if s.texture_mode == "warp":            # let it bend the light
+        soft = blur(pattern, 4) - pattern.mean()
+        rows, cols = np.indices((h, w))
+        push = np.rint(amount * 0.08 * w * soft).astype(int)
+        return light[np.clip(rows + push, 0, h - 1), np.clip(cols + push, 0, w - 1)]
+    # "glow through": the light only shines where the texture is bright
+    return np.clip(light * (1 - amount + 2 * amount * pattern[..., None]), 0, 1)
 
 
 def blur(a, sigma):
@@ -205,6 +264,7 @@ def stardust(img, height, neon, s):
     return add_glow(out, 0.7 * s.glow)
 
 
+TEXTURE_MODES = ["glow through", "overlay", "warp", "motes"]
 APPLY_TO = ["everywhere", "bright areas", "dark areas", "outlines"]
 
 EFFECTS = {
@@ -261,6 +321,8 @@ def stylize(img, name, s):
     peak = np.maximum(img.max(axis=2, keepdims=True), 0.15)
     neon = img * ((1 - s.lift) + s.lift / peak)
     out = EFFECTS[name](img, height, neon, s)
+    if s.texture:
+        out = apply_texture(out, height, neon, s)
     if s.softness > 0:
         out = soften(out, s.softness)
     if s.drift > 0:
@@ -300,7 +362,8 @@ def main():
     for name, value in vars(defaults).items():
         parser.add_argument("--" + name.replace("_", "-"),
                             type=type(value), default=value,
-                            choices=APPLY_TO if name == "apply_to" else None)
+                            choices={"apply_to": APPLY_TO,
+                                     "texture_mode": TEXTURE_MODES}.get(name))
     args = vars(parser.parse_args())
     source, folder = Path(args.pop("image")), Path(args.pop("out"))
     s = Settings(**args)
