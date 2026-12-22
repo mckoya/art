@@ -9,7 +9,7 @@ Each folder here is a skin for the window. To make your own:
 
 | File | What it is |
 |---|---|
-| `logo.png` | Title at the top (up to 280 wide) |
+| `logo.png` | Title at the top. Any size: large ones shrink to fit 252 x 64 |
 | `background.png` | Side panel, repeated to fill it |
 | `backdrop.png` | Area behind your art, repeated to fill it |
 | `wallpaper.png` or `.jpg` | Optional: one full picture behind your art, used instead of `backdrop.png`. The window starts at 870 x 780 for this area; other sizes are scaled and trimmed to fit |

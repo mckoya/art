@@ -8,6 +8,7 @@ from PIL import Image, ImageOps, ImageTk
 THEMES = Path(__file__).parent / "themes"
 FALLBACK = "dreamy"         # used for any file a theme does not include
 WIDTH = 280                 # width of the side panel
+LOGO_BOX = (252, 64)        # bigger logos are shrunk to fit inside this
 
 
 def theme_names():
@@ -64,6 +65,20 @@ class Theme:
                         out.paste(part.resize(size, how), (dx[i], dy[j]))
             self.cache[key] = ImageTk.PhotoImage(out)
         return self.cache[key]
+
+    def logo(self):
+        """Any size of logo.png works: big ones are shrunk, keeping their shape."""
+        if "logo" not in self.cache:
+            path, scale = self.folder / "logo.png", self["scale"]
+            if not path.exists():
+                path, scale = THEMES / FALLBACK / "logo.png", 1
+            img = Image.open(path).convert("RGBA")
+            fit = min(scale, LOGO_BOX[0] / img.width, LOGO_BOX[1] / img.height)
+            size = (max(1, round(img.width * fit)), max(1, round(img.height * fit)))
+            # enlarged pixel art stays crisp; shrunk pictures are smoothed
+            how = Image.NEAREST if fit == scale else Image.LANCZOS
+            self.cache["logo"] = ImageTk.PhotoImage(img.resize(size, how))
+        return self.cache["logo"]
 
     def picture(self, name):
         """A texture at its own size."""
@@ -124,7 +139,7 @@ class Panel:
                                        font=self.theme.font(size), **options)
 
     def logo(self):
-        image = self.theme.picture("logo")
+        image = self.theme.logo()
         self.canvas.create_image(WIDTH // 2, self.y, anchor="n", image=image)
         self.y += image.height() + 8
 
