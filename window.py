@@ -258,10 +258,10 @@ class App:
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, anchor="nw",
-                                 image=self.theme.tiled("backdrop", width, height))
+                                 image=self.theme.backdrop(width, height))
         if self.result is None:
             return
-        pad = 24
+        pad = self.theme["art_margin"]
         scale = min(max(width - 2 * pad, 1) / self.result.width,
                     max(height - 2 * pad, 1) / self.result.height)
         size = (max(1, int(self.result.width * scale)),

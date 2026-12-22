@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageOps, ImageTk
 
 THEMES = Path(__file__).parent / "themes"
 FALLBACK = "dreamy"         # used for any file a theme does not include
@@ -70,6 +70,22 @@ class Theme:
         if name not in self.cache:
             self.cache[name] = ImageTk.PhotoImage(self.source(name)[0])
         return self.cache[name]
+
+    def backdrop(self, width, height):
+        """wallpaper.png or .jpg fills the area; otherwise backdrop.png repeats."""
+        for end in ("png", "jpg", "jpeg"):
+            path = self.folder / f"wallpaper.{end}"
+            if path.exists():
+                key = ("wallpaper", width, height)
+                if key not in self.cache:
+                    img = ImageOps.exif_transpose(Image.open(path)).convert("RGBA")
+                    # scale to cover the whole area, trimming what hangs over
+                    img = ImageOps.fit(img, (width, height), Image.LANCZOS)
+                    self.cache = {k: v for k, v in self.cache.items()
+                                  if not (isinstance(k, tuple) and k[0] == "wallpaper")}   # keep only one size
+                    self.cache[key] = ImageTk.PhotoImage(img)
+                return self.cache[key]
+        return self.tiled("backdrop", width, height)
 
     def tiled(self, name, width, height):
         """A texture repeated to cover an area."""
