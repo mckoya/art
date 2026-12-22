@@ -6,19 +6,20 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
 from neon_topo import APPLY_TO, EFFECTS, Settings, composite, load_image, stylize
+from ui import WIDTH, Panel, Theme, theme_names
 
 # label, Settings field, lowest, highest, step
 LOOK = [
     ("Original image opacity", "original", 0, 1, 0.05),
     ("Contour levels / density", "levels", 4, 40, 1),
     ("Glow", "glow", 0, 3, 0.1),
-    ("Neon lift (0 = your colors)", "lift", 0, 1, 0.05),
+    ("Neon lift", "lift", 0, 1, 0.05),
     ("Relief height", "relief", 0, 0.4, 0.01),
     ("Detail (lower = faster)", "max_side", 300, 2000, 100),
     ("Seed (reshuffle)", "seed", 0, 100, 1),
@@ -29,6 +30,7 @@ MOOD = [
     ("Smoke drift", "drift", 0, 1, 0.05),
 ]
 PAINT = "painted areas"
+FIRST_THEME = "dreamy"      # theme shown at start
 
 load_cached = lru_cache(maxsize=4)(load_image)
 
@@ -77,66 +79,98 @@ class App:
         self.box = None             # where the picture sits on the canvas
         self.worker = ThreadPoolExecutor(max_workers=1)
 
-        root.title("Neon Topo")
-        root.geometry("1150x760")
-
-        panel = ttk.Frame(root, padding=10)
-        panel.pack(side="left", fill="y")
-        ttk.Button(panel, text="Open image...", command=self.ask_open).pack(fill="x")
-
-        ttk.Label(panel, text="Effect").pack(anchor="w", pady=(8, 0))
-        self.effect = tk.StringVar(value=next(iter(EFFECTS)))
-        self.dropdown(panel, self.effect, list(EFFECTS))
-
-        tabs = ttk.Notebook(panel)
-        tabs.pack(fill="x", pady=8)
-        look = ttk.Frame(tabs, padding=4)
-        mood = ttk.Frame(tabs, padding=4)
-        tabs.add(look, text="Look")
-        tabs.add(mood, text="Mood and brush")
-
+        defaults = Settings()
         self.values = {}
-        self.sliders(look, LOOK)
-        self.sliders(mood, MOOD)
-
-        ttk.Label(mood, text="Apply effect to").pack(anchor="w", pady=(8, 0))
+        for _, field, _, _, step in LOOK + MOOD:
+            kind = tk.IntVar if isinstance(step, int) else tk.DoubleVar
+            self.values[field] = kind(value=getattr(defaults, field))
+        self.effect = tk.StringVar(value=next(iter(EFFECTS)))
         self.apply_to = tk.StringVar(value=APPLY_TO[0])
-        self.dropdown(mood, self.apply_to, APPLY_TO + [PAINT])
         self.brush = tk.DoubleVar(value=0.07)
-        tk.Scale(mood, label="Brush size", variable=self.brush, from_=0.01, to=0.25,
-                 resolution=0.01, orient="horizontal").pack(fill="x")
         self.erase = tk.BooleanVar(value=False)
-        ttk.Checkbutton(mood, text="Eraser", variable=self.erase).pack(anchor="w")
-        ttk.Button(mood, text="Undo stroke", command=self.undo).pack(fill="x")
-        ttk.Button(mood, text="Clear paint", command=self.clear).pack(fill="x")
+        self.theme_name = tk.StringVar(value=FIRST_THEME)
+        self.tab = "look"
+        self.message = "Open an image to begin."
+        self.status = None          # canvas text item showing the message
 
-        ttk.Button(panel, text="Reset sliders", command=self.reset).pack(fill="x")
-        ttk.Button(panel, text="Save PNG...", command=self.save).pack(fill="x", pady=4)
-        self.status = ttk.Label(panel, text="Open an image to begin.", wraplength=230)
-        self.status.pack(anchor="w")
+        root.title("Neon Topo")
+        root.geometry("1150x780")
+        root.minsize(800, 720)
 
-        self.canvas = tk.Canvas(root, background="black", highlightthickness=0)
+        self.side = tk.Canvas(root, width=WIDTH, highlightthickness=0, borderwidth=0)
+        self.side.pack(side="left", fill="y")
+        self.canvas = tk.Canvas(root, highlightthickness=0, borderwidth=0)
         self.canvas.pack(side="right", fill="both", expand=True)
         self.canvas.bind("<Configure>", lambda event: self.show())
         self.canvas.bind("<ButtonPress-1>", self.start_stroke)
         self.canvas.bind("<B1-Motion>", self.extend_stroke)
+        self.panel = Panel(self.side)
+        self.theme = None
+        self.load_theme()
+        self.side.bind("<Configure>", lambda event: self.build())
         self.poll()
 
-    def dropdown(self, parent, variable, choices):
-        menu = ttk.Combobox(parent, textvariable=variable, state="readonly",
-                            values=choices)
-        menu.pack(fill="x")
-        menu.bind("<<ComboboxSelected>>", self.mark_changed)
+    # ---- look of the window ----
 
-    def sliders(self, parent, rows):
-        defaults = Settings()
-        for label, field, low, high, step in rows:
-            kind = tk.IntVar if isinstance(step, int) else tk.DoubleVar
-            var = kind(value=getattr(defaults, field))
-            tk.Scale(parent, label=label, variable=var, from_=low, to=high,
-                     resolution=step, orient="horizontal", length=230,
-                     command=self.mark_changed).pack(fill="x")
-            self.values[field] = var
+    def load_theme(self):
+        """Read the theme's files again and redraw everything."""
+        try:
+            theme = Theme(self.theme_name.get())
+            old, self.theme = self.theme, theme
+            self.build()
+            self.show()
+        except Exception as error:
+            if old is None:
+                raise
+            self.theme = old
+            self.build()
+            self.say(f"Theme problem: {error}")
+
+    def build(self):
+        """Draw the side panel from the current settings."""
+        panel, changed = self.panel, self.mark_changed
+        height = max(self.side.winfo_height(), 780)
+        panel.start(self.theme, height)
+        panel.logo()
+        panel.button("Open image...", self.ask_open)
+        panel.chooser("Effect", self.effect, list(EFFECTS), self.rebuild_and_change)
+        panel.y += 4
+        panel.buttons([(name.capitalize(), lambda n=name: self.open_tab(n),
+                        self.tab == name) for name in ("look", "mood")])
+
+        for label, field, low, high, step in LOOK if self.tab == "look" else MOOD:
+            panel.slider(label, self.values[field], low, high, step, changed)
+
+        if self.tab == "mood":
+            panel.chooser("Apply effect to", self.apply_to, APPLY_TO + [PAINT],
+                          self.rebuild_and_change)
+            panel.slider("Brush size", self.brush, 0.01, 0.25, 0.01, lambda: None)
+            panel.buttons([("Paint", lambda: self.set_eraser(False), not self.erase.get()),
+                           ("Erase", lambda: self.set_eraser(True), self.erase.get())])
+            panel.buttons([("Undo", self.undo, False), ("Clear", self.clear, False)])
+
+        panel.y += 6
+        panel.buttons([("Reset", self.reset, False), ("Save PNG", self.save, False)])
+        panel.chooser("Theme", self.theme_name, theme_names(), self.load_theme)
+        panel.button("Reload theme", self.load_theme, height=28)
+        self.status = panel.text(16, panel.y, self.message, size=11,
+                                 anchor="nw", width=WIDTH - 32)
+
+    def say(self, message):
+        self.message = message
+        self.side.itemconfig(self.status, text=message)
+
+    def open_tab(self, name):
+        self.tab = name
+        self.build()
+
+    def set_eraser(self, on):
+        self.erase.set(on)
+        self.build()
+
+    def rebuild_and_change(self):
+        self.build()
+        self.mark_changed()
 
     def settings(self):
         values = {field: var.get() for field, var in self.values.items()}
@@ -149,6 +183,7 @@ class App:
         defaults = Settings()
         for field, var in self.values.items():
             var.set(getattr(defaults, field))
+        self.build()
         self.changed = True
 
     # ---- brush ----
@@ -196,7 +231,7 @@ class App:
         self.strokes = []
         self.path = path
         self.changed = True
-        self.status.config(text="Drawing...")
+        self.say("Drawing...")
 
     def poll(self):
         """Every 30 ms: show a finished render, and start the next if needed."""
@@ -206,10 +241,10 @@ class App:
                 hint = Path(self.path).name
                 if self.apply_to.get() == PAINT and not self.strokes:
                     hint = "Drag on the picture to paint the effect in."
-                self.status.config(text=hint)
+                self.say(hint)
                 self.show()
             except Exception as error:
-                self.status.config(text=f"Could not draw: {error}")
+                self.say(f"Could not draw: {error}")
             self.job = None
         if self.changed and self.path and not self.job:
             self.changed = False
@@ -219,17 +254,27 @@ class App:
         self.root.after(30, self.poll)
 
     def show(self):
-        """Fit the latest result inside the window."""
+        """Draw the backdrop, then fit the latest result inside a frame."""
+        width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
+        self.canvas.delete("all")
+        self.canvas.create_image(0, 0, anchor="nw",
+                                 image=self.theme.tiled("backdrop", width, height))
         if self.result is None:
             return
-        width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
-        scale = min(width / self.result.width, height / self.result.height)
+        pad = 24
+        scale = min(max(width - 2 * pad, 1) / self.result.width,
+                    max(height - 2 * pad, 1) / self.result.height)
         size = (max(1, int(self.result.width * scale)),
                 max(1, int(self.result.height * scale)))
         self.box = ((width - size[0]) // 2, (height - size[1]) // 2, *size)
+        left, top = self.box[:2]
+        frame = self.theme["frame_width"]
+        self.canvas.create_image(
+            left - frame, top - frame, anchor="nw",
+            image=self.theme.stretched("frame", size[0] + 2 * frame,
+                                       size[1] + 2 * frame))
         self.photo = ImageTk.PhotoImage(self.result.resize(size, Image.LANCZOS))
-        self.canvas.delete("all")
-        self.canvas.create_image(*self.box[:2], image=self.photo, anchor="nw")
+        self.canvas.create_image(left, top, image=self.photo, anchor="nw")
 
     def save(self):
         if not self.path:
@@ -243,7 +288,7 @@ class App:
         try:
             draw(self.path, self.effect.get(), self.settings(),
                  self.strokes).save(target)
-            self.status.config(text=f"Saved {Path(target).name}")
+            self.say(f"Saved {Path(target).name}")
         except Exception as error:
             messagebox.showerror("Could not save", str(error))
 

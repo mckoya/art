@@ -112,7 +112,7 @@ python window.py
 | Detail | Lower is faster. Higher saves a bigger picture, up to the size of your original. |
 | Seed | Reshuffles Silk threads, Stardust and Liquid topo. |
 
-For a softer, dreamier look, open the **Mood and brush** tab:
+For a softer, dreamier look, open the **Mood** tab:
 
 ![Softer looks and painted areas](examples/ethereal.png)
 
@@ -122,6 +122,10 @@ For a softer, dreamier look, open the **Mood and brush** tab:
 | Dream haze | Adds a misty bloom in your picture's colors. |
 | Smoke drift | Makes the light rise and sway. |
 | Apply effect to | Keeps the effect to bright areas, dark areas or outlines. Choose **painted areas** to drag it onto your picture with a brush. |
+
+## Skins (texture packs)
+
+Use the **Theme** arrows at the bottom of the window to switch looks. You can draw your own: see [themes/README.md](themes/README.md).
 
 ## Opening it again later
 

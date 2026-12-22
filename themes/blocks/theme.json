@@ -1,0 +1,11 @@
+{
+  "scale": 3,
+  "smooth": false,
+  "border": 3,
+  "frame_width": 9,
+  "font": "Courier",
+  "bold": true,
+  "text": "#fff6dc",
+  "muted": "#d8c8a8",
+  "selected_text": "#2b1c10"
+}
