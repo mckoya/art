@@ -21,6 +21,7 @@ class Settings:
     lift: float = 0.6       # 0 = your exact colors, 1 = full neon brightness
     relief: float = 0.12    # how tall the 3D-style versions are
     seed: int = 3           # change for a different liquid pattern
+    original: float = 0.0   # opacity of your image under the effect (0-1)
 
 
 def load_image(source, max_side):
@@ -148,6 +149,10 @@ def render(img, name, s):
     peak = np.maximum(img.max(axis=2, keepdims=True), 0.15)
     neon = img * ((1 - s.lift) + s.lift / peak)
     out = EFFECTS[name](img, height, neon, s)
+    if s.original > 0:
+        # soften the effect, then lay it over your image like light
+        light = out * (1 - 0.5 * s.original)
+        out = 1 - (1 - light) * (1 - s.original * img)
     return Image.fromarray(np.rint(out * 255).astype(np.uint8))
 
 

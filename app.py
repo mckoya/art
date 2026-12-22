@@ -15,6 +15,7 @@ with st.sidebar:
     name = st.selectbox("Effect", list(EFFECTS))
     d = Settings()
     s = Settings(
+        original=st.slider("Original image opacity", 0.0, 1.0, d.original, 0.05),
         levels=st.slider("Contour levels", 4, 40, d.levels),
         glow=st.slider("Glow", 0.0, 3.0, d.glow, 0.1),
         lift=st.slider("Neon lift (0 = your exact colors)", 0.0, 1.0, d.lift, 0.05),

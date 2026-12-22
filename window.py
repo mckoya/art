@@ -13,6 +13,7 @@ from neon_topo import EFFECTS, Settings, load_image, render
 
 # label, Settings field, lowest, highest, step
 SLIDERS = [
+    ("Original image opacity", "original", 0, 1, 0.05),
     ("Contour levels", "levels", 4, 40, 1),
     ("Glow", "glow", 0, 3, 0.1),
     ("Neon lift (0 = your colors)", "lift", 0, 1, 0.05),
