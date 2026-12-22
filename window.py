@@ -11,8 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
-from neon_topo import (APPLY_TO, EFFECTS, TEXTURE_MODES, Settings, composite,
-                       load_image, stylize)
+from neon_topo import APPLY_TO, EFFECTS, Settings, composite, load_image, stylize
 
 # label, Settings field, lowest, highest, step
 LOOK = [
@@ -28,10 +27,6 @@ MOOD = [
     ("Softness", "softness", 0, 1, 0.05),
     ("Dream haze", "haze", 0, 1, 0.05),
     ("Smoke drift", "drift", 0, 1, 0.05),
-]
-TEXTURE = [
-    ("Texture strength", "texture_strength", 0, 1, 0.05),
-    ("Texture size", "texture_size", 0.05, 1, 0.05),
 ]
 PAINT = "painted areas"
 
@@ -98,28 +93,11 @@ class App:
         look = ttk.Frame(tabs, padding=4)
         mood = ttk.Frame(tabs, padding=4)
         tabs.add(look, text="Look")
-        texture = ttk.Frame(tabs, padding=4)
         tabs.add(mood, text="Mood and brush")
-        tabs.add(texture, text="Texture")
 
         self.values = {}
         self.sliders(look, LOOK)
         self.sliders(mood, MOOD)
-
-        self.texture = ""
-        ttk.Button(texture, text="Load texture...",
-                   command=self.ask_texture).pack(fill="x")
-        ttk.Button(texture, text="Remove texture",
-                   command=self.remove_texture).pack(fill="x")
-        self.texture_name = ttk.Label(texture, text="No texture", wraplength=220)
-        self.texture_name.pack(anchor="w", pady=4)
-        self.texture_mode = tk.StringVar(value=TEXTURE_MODES[0])
-        self.dropdown(texture, self.texture_mode, TEXTURE_MODES)
-        self.sliders(texture, TEXTURE)
-        self.texture_invert = tk.IntVar(value=0)
-        ttk.Checkbutton(texture, text="Dark marks on light paper",
-                        variable=self.texture_invert,
-                        command=self.mark_changed).pack(anchor="w")
 
         ttk.Label(mood, text="Apply effect to").pack(anchor="w", pady=(8, 0))
         self.apply_to = tk.StringVar(value=APPLY_TO[0])
@@ -162,9 +140,7 @@ class App:
 
     def settings(self):
         values = {field: var.get() for field, var in self.values.items()}
-        return Settings(apply_to=self.apply_to.get(), texture=self.texture,
-                        texture_mode=self.texture_mode.get(),
-                        texture_invert=self.texture_invert.get(), **values)
+        return Settings(apply_to=self.apply_to.get(), **values)
 
     def mark_changed(self, *_):
         self.changed = True
@@ -173,26 +149,6 @@ class App:
         defaults = Settings()
         for field, var in self.values.items():
             var.set(getattr(defaults, field))
-        self.changed = True
-
-    # ---- texture ----
-
-    def ask_texture(self):
-        path = filedialog.askopenfilename(
-            filetypes=[("Images", "*.png *.jpg *.jpeg *.tif *.tiff"),
-                       ("All files", "*.*")])
-        if path:
-            self.set_texture(path)
-
-    def set_texture(self, path):
-        styled.cache_clear()        # so an edited file is read again
-        self.texture = path
-        self.texture_name.config(text=Path(path).name)
-        self.changed = True
-
-    def remove_texture(self):
-        self.texture = ""
-        self.texture_name.config(text="No texture")
         self.changed = True
 
     # ---- brush ----

@@ -123,23 +123,6 @@ For a softer, dreamier look, open the **Mood and brush** tab:
 | Smoke drift | Makes the light rise and sway. |
 | Apply effect to | Keeps the effect to bright areas, dark areas or outlines. Choose **painted areas** to drag it onto your picture with a brush. |
 
-## Make your own textures
-
-A texture is any picture you use to shape an effect. **Bright marks show, black does nothing**, and the colors still come from your art.
-
-- **Draw one:** in Procreate, Photoshop, Krita or similar, make a square canvas (about 1000 x 1000), fill it black and paint in white. Soft brushes give the most ethereal results. Save as PNG.
-- **Use paper:** draw with ink or pencil, splatter paint or make a rubbing, then photograph it in even light. Tick **Dark marks on light paper**.
-- **Photograph things:** frost, smoke, water reflections, lace, leaves against the sky.
-
-In the window, open the **Texture** tab and click **Load texture...**. There are three to try in the `textures` folder.
-
-| Mode | What it does | Try drawing |
-|---|---|---|
-| glow through | The effect only shines where your texture is bright. | brush strokes, mist, lace |
-| overlay | Adds your marks as light, in your art's colors. | grain, scratches, speckles |
-| warp | Your texture bends the effect. | soft blurry waves |
-| motes | Scatters copies of your texture around bright areas. | one small shape: a star, petal or feather |
-
 ## Opening it again later
 
 Open a terminal in the `art-main` folder the same way as before, then paste two lines.
