@@ -6,7 +6,7 @@ everything written in this guide onwards is slop i must admit. but its a good gu
 pls lmk if you have any suggestions plsplsplsplslpslpslpslps 
 insta: @brsb0
 
-![The six effects on a sample sunset](examples/preview.png)
+![Some of the effects on a sample sunset](examples/preview.png)
 
 You pick a picture, pick an effect, drag some sliders, and save the result. No coding needed, just a few copy and pastes. Your pictures stay on your computer.
 
@@ -105,12 +105,23 @@ python window.py
 | Slider | What it does |
 |---|---|
 | Original image opacity | Fades your picture in under the effect. Slide up for a softer look. |
-| Contour levels | More or fewer lines (some effects ignore it). |
+| Contour levels / density | More or fewer lines, threads or dust (some effects ignore it). |
 | Glow | How strong the neon glow is. |
 | Neon lift | 0 keeps your exact colors, 1 makes them as bright as possible. |
 | Relief height | How tall Ridgelines, Terrain mesh and Stacked layers get. |
 | Detail | Lower is faster. Higher saves a bigger picture, up to the size of your original. |
-| Seed | Reshuffles the swirls in Liquid topo. |
+| Seed | Reshuffles Silk threads, Stardust and Liquid topo. |
+
+For a softer, dreamier look, open the **Mood and brush** tab:
+
+![Softer looks and painted areas](examples/ethereal.png)
+
+| Control | What it does |
+|---|---|
+| Softness | Melts hard lines into soft light. |
+| Dream haze | Adds a misty bloom in your picture's colors. |
+| Smoke drift | Makes the light rise and sway. |
+| Apply effect to | Keeps the effect to bright areas, dark areas or outlines. Choose **painted areas** to drag it onto your picture with a brush. |
 
 ## Opening it again later
 
@@ -157,7 +168,7 @@ A version that runs in your web browser:
 streamlit run app.py
 ```
 
-Save all six effects at once into an `output` folder:
+Save every effect at once into an `output` folder:
 
 ```bash
 python neon_topo.py examples/sunset.png
