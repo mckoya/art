@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from scipy.ndimage import gaussian_filter, maximum_filter
 
 
@@ -50,11 +50,12 @@ def edges(level, thick):
 
 def add_glow(lines, amount):
     """Add a tight and a wide blurred copy on top of the lines."""
-    out = lines.copy()
-    for c in range(3):
-        out[..., c] += amount * (0.9 * blur(lines[..., c], 3)
-                                 + 0.8 * blur(lines[..., c], 12))
-    return np.clip(out, 0, 1)
+    if amount <= 0:
+        return np.clip(lines, 0, 1)
+    small = Image.fromarray(np.rint(np.clip(lines, 0, 1) * 255).astype(np.uint8))
+    tight = np.asarray(small.filter(ImageFilter.GaussianBlur(3)), dtype=float)
+    wide = np.asarray(small.filter(ImageFilter.GaussianBlur(12)), dtype=float)
+    return np.clip(lines + amount * (0.9 * tight + 0.8 * wide) / 255, 0, 1)
 
 
 # Every effect takes the same inputs: image, elevation, neon colors, settings.

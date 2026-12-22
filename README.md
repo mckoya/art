@@ -9,6 +9,14 @@ anyways heres the claude slop that explains how to use it for all my friends in 
 pip install -r requirements.txt
 ```
 
+## Use it in a window (live sliders)
+
+```bash
+python window.py
+```
+
+Click **Open image...**, then drag the sliders and watch it redraw. **Save PNG...** saves what you see.
+
 ## Use it in the browser
 
 ```bash
