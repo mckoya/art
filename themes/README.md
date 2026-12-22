@@ -13,6 +13,7 @@ Each folder here is a skin for the window. To make your own:
 | `background.png` | Side panel, repeated to fill it |
 | `backdrop.png` | Area behind your art, repeated to fill it |
 | `wallpaper.png` or `.jpg` | Optional: one full picture behind your art, used instead of `backdrop.png`. The window starts at 870 x 780 for this area; other sizes are scaled and trimmed to fit |
+| `panel_wallpaper.png` or `.jpg` | Optional: one full picture behind the sliders, used instead of `background.png`. The panel starts at 280 x 780 |
 | `frame.png` | Border around your art (keep the middle transparent) |
 | `button.png` | Button at rest |
 | `button_hover.png` | Button with the mouse over it |

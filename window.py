@@ -129,7 +129,8 @@ class App:
     def build(self):
         """Draw the side panel from the current settings."""
         panel, changed = self.panel, self.mark_changed
-        height = max(self.side.winfo_height(), 780)
+        height = self.side.winfo_height()
+        height = height if height > 1 else 780      # 1 = not on screen yet
         panel.start(self.theme, height)
         panel.logo()
         panel.button("Open image...", self.ask_open)
@@ -258,7 +259,8 @@ class App:
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, anchor="nw",
-                                 image=self.theme.backdrop(width, height))
+                                 image=self.theme.cover("wallpaper", "backdrop",
+                                                      width, height))
         if self.result is None:
             return
         pad = self.theme["art_margin"]

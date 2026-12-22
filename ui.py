@@ -86,21 +86,21 @@ class Theme:
             self.cache[name] = ImageTk.PhotoImage(self.source(name)[0])
         return self.cache[name]
 
-    def backdrop(self, width, height):
-        """wallpaper.png or .jpg fills the area; otherwise backdrop.png repeats."""
+    def cover(self, picture, tile, width, height):
+        """One whole picture (png or jpg) if the theme has it, else a repeated tile."""
         for end in ("png", "jpg", "jpeg"):
-            path = self.folder / f"wallpaper.{end}"
+            path = self.folder / f"{picture}.{end}"
             if path.exists():
-                key = ("wallpaper", width, height)
+                key = (picture, width, height)
                 if key not in self.cache:
                     img = ImageOps.exif_transpose(Image.open(path)).convert("RGBA")
                     # scale to cover the whole area, trimming what hangs over
                     img = ImageOps.fit(img, (width, height), Image.LANCZOS)
-                    self.cache = {k: v for k, v in self.cache.items()
-                                  if not (isinstance(k, tuple) and k[0] == "wallpaper")}   # keep only one size
+                    for old in [k for k in self.cache if k[0] == picture]:
+                        del self.cache[old]             # keep only one size
                     self.cache[key] = ImageTk.PhotoImage(img)
                 return self.cache[key]
-        return self.tiled("backdrop", width, height)
+        return self.tiled(tile, width, height)
 
     def tiled(self, name, width, height):
         """A texture repeated to cover an area."""
@@ -128,7 +128,8 @@ class Panel:
         self.theme, self.y, self.count = theme, 10, 0
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, anchor="nw",
-                                 image=theme.tiled("background", WIDTH, height))
+                                 image=theme.cover("panel_wallpaper", "background",
+                                                   WIDTH, height))
 
     def tag(self):
         self.count += 1
