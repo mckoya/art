@@ -1,0 +1,12 @@
+{
+  "scale": 1,
+  "smooth": true,
+  "border": 16,
+  "frame_width": 12,
+  "art_margin": 60,
+  "font": "Avenir",
+  "bold": false,
+  "text": "#87c1d9",
+  "muted": "#87c1d9",
+  "selected_text": "#c8edfb"
+}
