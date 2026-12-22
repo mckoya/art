@@ -1,0 +1,37 @@
+"""Browser page for neon_topo. Start with:  streamlit run app.py"""
+
+import io
+
+import streamlit as st
+
+from neon_topo import EFFECTS, Settings, load_image, render
+
+st.set_page_config(page_title="Neon Topo", layout="wide")
+st.title("Neon Topo")
+
+upload = st.file_uploader("Your art", type=["png", "jpg", "jpeg", "tif", "tiff"])
+
+with st.sidebar:
+    name = st.selectbox("Effect", list(EFFECTS))
+    d = Settings()
+    s = Settings(
+        levels=st.slider("Contour levels", 4, 40, d.levels),
+        glow=st.slider("Glow", 0.0, 3.0, d.glow, 0.1),
+        lift=st.slider("Neon lift (0 = your exact colors)", 0.0, 1.0, d.lift, 0.05),
+        relief=st.slider("Relief height", 0.0, 0.4, d.relief, 0.01),
+        max_side=st.slider("Detail (pixels)", 300, 2000, d.max_side, 100),
+        seed=st.number_input("Seed (liquid topo)", 0, 9999, d.seed),
+    )
+
+if upload is None:
+    st.info("Upload an image to begin.")
+    st.stop()
+
+result = render(load_image(upload, s.max_side), name, s)
+st.image(result)
+
+buffer = io.BytesIO()
+result.save(buffer, format="PNG")
+st.download_button("Download PNG", buffer.getvalue(),
+                   file_name=f"{name.lower().replace(' ', '_')}.png",
+                   mime="image/png")
