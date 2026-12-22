@@ -1,29 +1,21 @@
-"""Skinnable side panel. Every picture it draws comes from a folder in themes/."""
+"""Side panel drawn from the pictures in themes/original/."""
 
 import json
 from pathlib import Path
 
 from PIL import Image, ImageOps, ImageTk
 
-THEMES = Path(__file__).parent / "themes"
-FALLBACK = "dreamy"         # used for any file a theme does not include
+FOLDER = Path(__file__).parent / "themes" / "original"
 WIDTH = 280                 # width of the side panel
 LOGO_BOX = (252, 64)        # bigger logos are shrunk to fit inside this
 
 
-def theme_names():
-    return sorted(p.name for p in THEMES.iterdir() if p.is_dir())
-
-
 class Theme:
-    def __init__(self, name):
-        self.name = name
-        self.folder = THEMES / name
-        base = json.loads((THEMES / FALLBACK / "theme.json").read_text())
-        own = self.folder / "theme.json"
-        if own.exists():
-            base.update(json.loads(own.read_text()))
-        self.data = base
+    """The app's pictures and colors, read fresh each time one is made."""
+
+    def __init__(self):
+        self.folder = FOLDER
+        self.data = json.loads((FOLDER / "theme.json").read_text())
         self.cache = {}
 
     def __getitem__(self, key):
@@ -34,12 +26,8 @@ class Theme:
 
     def source(self, name):
         """A texture, scaled up by the theme's scale."""
-        path = self.folder / f"{name}.png"
-        if not path.exists():
-            path, scale = THEMES / FALLBACK / f"{name}.png", 1
-        else:
-            scale = self["scale"]
-        img = Image.open(path).convert("RGBA")
+        scale = self["scale"]
+        img = Image.open(self.folder / f"{name}.png").convert("RGBA")
         if scale != 1:
             img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
         return img, scale
@@ -69,10 +57,8 @@ class Theme:
     def logo(self):
         """Any size of logo.png works: big ones are shrunk, keeping their shape."""
         if "logo" not in self.cache:
-            path, scale = self.folder / "logo.png", self["scale"]
-            if not path.exists():
-                path, scale = THEMES / FALLBACK / "logo.png", 1
-            img = Image.open(path).convert("RGBA")
+            scale = self["scale"]
+            img = Image.open(self.folder / "logo.png").convert("RGBA")
             fit = min(scale, LOGO_BOX[0] / img.width, LOGO_BOX[1] / img.height)
             size = (max(1, round(img.width * fit)), max(1, round(img.height * fit)))
             # enlarged pixel art stays crisp; shrunk pictures are smoothed

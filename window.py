@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
 from neon_topo import APPLY_TO, EFFECTS, Settings, composite, load_image, stylize
-from ui import WIDTH, Panel, Theme, theme_names
+from ui import WIDTH, Panel, Theme
 
 # label, Settings field, lowest, highest, step
 LOOK = [
@@ -30,7 +30,6 @@ MOOD = [
     ("Smoke drift", "drift", 0, 1, 0.05),
 ]
 PAINT = "painted areas"
-FIRST_THEME = "dreamy"      # theme shown at start
 
 load_cached = lru_cache(maxsize=4)(load_image)
 
@@ -88,7 +87,6 @@ class App:
         self.apply_to = tk.StringVar(value=APPLY_TO[0])
         self.brush = tk.DoubleVar(value=0.07)
         self.erase = tk.BooleanVar(value=False)
-        self.theme_name = tk.StringVar(value=FIRST_THEME)
         self.tab = "look"
         self.message = "Open an image to begin."
         self.status = None          # canvas text item showing the message
@@ -115,7 +113,7 @@ class App:
     def load_theme(self):
         """Read the theme's files again and redraw everything."""
         try:
-            theme = Theme(self.theme_name.get())
+            theme = Theme()
             old, self.theme = self.theme, theme
             self.build()
             self.show()
@@ -152,7 +150,6 @@ class App:
 
         panel.y += 6
         panel.buttons([("Reset", self.reset, False), ("Save PNG", self.save, False)])
-        panel.chooser("Theme", self.theme_name, theme_names(), self.load_theme)
         panel.button("Reload theme", self.load_theme, height=28)
         self.status = panel.text(16, panel.y, self.message, size=11,
                                  anchor="nw", width=WIDTH - 32)

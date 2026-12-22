@@ -123,9 +123,9 @@ For a softer, dreamier look, open the **Mood** tab:
 | Smoke drift | Makes the light rise and sway. |
 | Apply effect to | Keeps the effect to bright areas, dark areas or outlines. Choose **painted areas** to drag it onto your picture with a brush. |
 
-## Skins (texture packs)
+## Changing how it looks
 
-Use the **Theme** arrows at the bottom of the window to switch looks. You can draw your own: see [themes/README.md](themes/README.md).
+The window's buttons, sliders and backgrounds are pictures in `themes/original`. See [themes/README.md](themes/README.md) to change them.
 
 ## Opening it again later
 
