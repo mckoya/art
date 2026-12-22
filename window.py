@@ -93,7 +93,7 @@ class App:
         self.message = "Open an image to begin."
         self.status = None          # canvas text item showing the message
 
-        root.title("Neon Topo")
+        root.title("possible worlds")
         root.geometry("1150x780")
         root.minsize(800, 720)
 

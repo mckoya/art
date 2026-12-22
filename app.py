@@ -6,8 +6,8 @@ import streamlit as st
 
 from neon_topo import APPLY_TO, EFFECTS, Settings, load_image, render
 
-st.set_page_config(page_title="Neon Topo", layout="wide")
-st.title("Neon Topo")
+st.set_page_config(page_title="possible worlds", layout="wide")
+st.title("possible worlds")
 
 upload = st.file_uploader("Your art", type=["png", "jpg", "jpeg", "tif", "tiff"])
 

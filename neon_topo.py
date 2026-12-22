@@ -293,7 +293,7 @@ def render(img, name, s):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Neon topographic art effects")
+    parser = argparse.ArgumentParser(description="possible worlds: neon and topographic art effects")
     parser.add_argument("image")
     parser.add_argument("--out", default="output", help="folder for results")
     defaults = Settings()
