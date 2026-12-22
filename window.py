@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
 from neon_topo import APPLY_TO, EFFECTS, Settings, composite, load_image, stylize
+from curves import Curves, CurveWindow
 from ui import WIDTH, Panel, Theme
 
 # label, Settings field, lowest, highest, step
@@ -75,6 +76,9 @@ class App:
         self.job = None             # render running in the background
         self.changed = False        # a control moved since the last render began
         self.strokes = []           # brush strokes: (erase, size, points)
+        self.curves = Curves()      # color grading for the finished picture
+        self.curve_window = None
+        self.regrade = False        # curves moved since the picture was shown
         self.box = None             # where the picture sits on the canvas
         self.worker = ThreadPoolExecutor(max_workers=1)
 
@@ -117,6 +121,8 @@ class App:
             old, self.theme = self.theme, theme
             self.build()
             self.show()
+            if self.curves_open():
+                self.curve_window.build()
         except Exception as error:
             if old is None:
                 raise
@@ -149,6 +155,7 @@ class App:
             panel.buttons([("Undo", self.undo, False), ("Clear", self.clear, False)])
 
         panel.y += 6
+        panel.button("Curves...", self.open_curves)
         panel.buttons([("Reset", self.reset, False), ("Save PNG", self.save, False)])
         panel.button("Reload theme", self.load_theme, height=28)
         self.status = panel.text(16, panel.y, self.message, size=11,
@@ -181,8 +188,25 @@ class App:
         defaults = Settings()
         for field, var in self.values.items():
             var.set(getattr(defaults, field))
+        self.curves.reset()
+        if self.curves_open():
+            self.curve_window.build()
+        self.regrade = True
         self.build()
         self.changed = True
+
+    # ---- curves ----
+
+    def curves_open(self):
+        return (self.curve_window is not None
+                and self.curve_window.window.winfo_exists())
+
+    def open_curves(self):
+        if self.curves_open():
+            self.curve_window.window.deiconify()
+            self.curve_window.window.lift()
+        else:
+            self.curve_window = CurveWindow(self)
 
     # ---- brush ----
 
@@ -241,6 +265,8 @@ class App:
                     hint = "Drag on the picture to paint the effect in."
                 self.say(hint)
                 self.show()
+                if self.curves_open():
+                    self.curve_window.draw()        # new histogram
             except Exception as error:
                 self.say(f"Could not draw: {error}")
             self.job = None
@@ -249,6 +275,9 @@ class App:
             strokes = tuple((e, size, tuple(pts)) for e, size, pts in self.strokes)
             self.job = self.worker.submit(draw, self.path, self.effect.get(),
                                           self.settings(), strokes)
+        if self.regrade:
+            self.regrade = False
+            self.show()
         self.root.after(30, self.poll)
 
     def show(self):
@@ -272,7 +301,8 @@ class App:
             left - frame, top - frame, anchor="nw",
             image=self.theme.stretched("frame", size[0] + 2 * frame,
                                        size[1] + 2 * frame))
-        self.photo = ImageTk.PhotoImage(self.result.resize(size, Image.LANCZOS))
+        graded = self.curves.apply(self.result)
+        self.photo = ImageTk.PhotoImage(graded.resize(size, Image.LANCZOS))
         self.canvas.create_image(left, top, image=self.photo, anchor="nw")
 
     def save(self):
@@ -285,8 +315,9 @@ class App:
         if not target:
             return
         try:
-            draw(self.path, self.effect.get(), self.settings(),
-                 self.strokes).save(target)
+            picture = draw(self.path, self.effect.get(), self.settings(),
+                           self.strokes)
+            self.curves.apply(picture).save(target)
             self.say(f"Saved {Path(target).name}")
         except Exception as error:
             messagebox.showerror("Could not save", str(error))

@@ -123,6 +123,10 @@ For a softer, dreamier look, open the **Mood** tab:
 | Smoke drift | Makes the light rise and sway. |
 | Apply effect to | Keeps the effect to bright areas, dark areas or outlines. Choose **painted areas** to drag it onto your picture with a brush. |
 
+## Curves
+
+Press **Curves...** to adjust brightness and color. Drag the line on the graph for all colors (**RGB**) or for **R**, **G** and **B** one at a time, and use **Gamma** to lift or deepen the midtones. It applies to what you see and what you save.
+
 ## Changing how it looks
 
 The window's buttons, sliders and backgrounds are pictures in `themes/original`. See [themes/README.md](themes/README.md) to change them.
