@@ -1,6 +1,7 @@
 # Art
 
-Neon and topographic effects for 2D art. Brightness sets the shape; color comes from your image.
+welcome to my vibecoded slop repo that i made to see if i could make some cool stuff out of my art. feel free to use however you want add suggestions yada yada yada i'll see where this goes. 
+anyways heres the claude slop that explains how to use it for all my friends in the #world
 
 ## Setup
 
